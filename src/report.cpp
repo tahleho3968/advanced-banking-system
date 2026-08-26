@@ -1,13 +1,78 @@
 #include "../include/banking.h"
+#include <fstream>
+
+string ADMIN_USERNAME = "admin";
+string ADMIN_PASSWORD = "1234";
+
+void loadAdminCredentials() {
+    ifstream f(ADMIN_CRED_FILE);
+    if (f.is_open()) {
+        getline(f, ADMIN_USERNAME);
+        getline(f, ADMIN_PASSWORD);
+        f.close();
+    } else {
+        ofstream of(ADMIN_CRED_FILE);
+        of << ADMIN_USERNAME << "\n" << ADMIN_PASSWORD;
+        of.close();
+    }
+}
+
+void saveAdminCredentials() {
+    ofstream f(ADMIN_CRED_FILE);
+    f << ADMIN_USERNAME << "\n" << ADMIN_PASSWORD;
+    f.close();
+}
 
 bool authenticateAdmin() {
-    string pin;
-    cout << "Enter Admin PIN: ";
-    cin >> pin;
+    loadAdminCredentials();
+    string user, pass;
+    cout << "Admin Username: ";
+    cin >> user;
     clearInput();
-    if (pin == ADMIN_PIN) return true;
-    cout << "✗ Incorrect Admin PIN!\n";
+    cout << "Admin Password: ";
+    cin >> pass;
+    clearInput();
+    if (user == ADMIN_USERNAME && pass == ADMIN_PASSWORD) return true;
+    cout << "Incorrect Admin credentials!\n";
     return false;
+}
+
+void changeAdminPassword() {
+    if (!authenticateAdmin()) return;
+    string oldPass, newPass, newPass2;
+    cout << "Current Password: ";
+    cin >> oldPass; clearInput();
+    if (oldPass != ADMIN_PASSWORD) {
+        cout << "Current password is incorrect.\n";
+        return;
+    }
+    cout << "New Password: ";
+    cin >> newPass; clearInput();
+    if (newPass.length() < 4) {
+        cout << "Password must be at least 4 characters.\n";
+        return;
+    }
+    cout << "Confirm New Password: ";
+    cin >> newPass2; clearInput();
+    if (newPass != newPass2) {
+        cout << "Passwords do not match.\n";
+        return;
+    }
+    ADMIN_PASSWORD = newPass;
+    saveAdminCredentials();
+    cout << "Admin password changed successfully.\n";
+}
+
+void viewAllAccountsAdmin() {
+    if (!authenticateAdmin()) return;
+    cout << "\n=== ALL ACCOUNTS ===\n";
+    cout << "ID\tName\t\tType\t\tBalance\n";
+    cout << "----------------------------------------\n";
+    for (const auto& p : accounts) {
+        cout << p.second.id << "\t" << p.second.name << "\t\t"
+             << accountTypeName(p.second.type) << "\t"
+             << formatCurrency(p.second.balance) << "\n";
+    }
 }
 
 void displayStatistics() {
@@ -28,9 +93,7 @@ void displayStatistics() {
         }
     }
     
-    cout << "\n╔═══════════════════════════════════════════════════════════════╗\n";
-    cout << "║                    SYSTEM STATISTICS                          ║\n";
-    cout << "╚═══════════════════════════════════════════════════════════════╝\n";
+    cout << "\n=== SYSTEM STATISTICS ===\n";
     cout << "Total Accounts:   " << total << "\n";
     cout << "Total Balance:    " << formatCurrency(totalBalance) << "\n";
     cout << "Average Balance:  " << formatCurrency(total > 0 ? totalBalance / total : 0) << "\n\n";
@@ -54,26 +117,22 @@ void generateAccountStatement() {
     readInt(id);
     
     Account* acc = avlSearch(avlRoot, id);
-    if (!acc) { cout << "✗ Account not found!\n"; return; }
+    if (!acc) { cout << "Account not found!\n"; return; }
     if (!authenticateAccount(acc)) return;
     
-    cout << "\n╔═══════════════════════════════════════════════════════════════╗\n";
-    cout << "║                    ACCOUNT STATEMENT                           ║\n";
-    cout << "╠═══════════════════════════════════════════════════════════════╣\n";
-    cout << "║ Account: " << acc->id << " | " << acc->name << "\n";
-    cout << "║ Type: " << accountTypeName(acc->type) << "\n";
-    cout << "║ Balance: " << formatCurrency(acc->balance) << "\n";
-    cout << "╠═══════════════════════════════════════════════════════════════╣\n";
+    cout << "\n=== ACCOUNT STATEMENT ===\n";
+    cout << "Account: " << acc->id << " | " << acc->name << "\n";
+    cout << "Type: " << accountTypeName(acc->type) << "\n";
+    cout << "Balance: " << formatCurrency(acc->balance) << "\n";
     
     if (acc->transactions.empty()) {
-        cout << "║                    No transactions                           ║\n";
+        cout << "No transactions.\n";
     } else {
         for (const auto& tx : acc->transactions) {
-            cout << "║ " << tx.timestamp << " | " << tx.description 
+            cout << tx.timestamp << " | " << tx.description 
                  << " | " << (tx.amount >= 0 ? "+" : "") << formatCurrency(tx.amount) << "\n";
         }
     }
-    cout << "╚═══════════════════════════════════════════════════════════════╝\n";
 }
 
 void generateTaxReport() {
@@ -100,13 +159,10 @@ void generateTaxReport() {
     
     double taxPayable = max(0.0, totalInterest - 10000) * 0.10;
     
-    cout << "\n╔═══════════════════════════════════════════════════════════════╗\n";
-    cout << "║                    TAX REPORT FOR " << year << "                           ║\n";
-    cout << "╠═══════════════════════════════════════════════════════════════╣\n";
-    cout << "║ Total Interest Earned:   " << setw(24) << formatCurrency(totalInterest) << "║\n";
-    cout << "║ Interest Exemption:      " << setw(24) << formatCurrency(10000) << "║\n";
-    cout << "║ Taxable Interest:        " << setw(24) << formatCurrency(max(0.0, totalInterest - 10000)) << "║\n";
-    cout << "║ Tax Payable (10%):       " << setw(24) << formatCurrency(taxPayable) << "║\n";
-    cout << "║ Accounts with Interest:  " << setw(24) << accountsWithInterest << "║\n";
-    cout << "╚═══════════════════════════════════════════════════════════════╝\n";
+    cout << "\n=== TAX REPORT FOR " << year << " ===\n\n";
+    cout << "Total Interest Earned:   " << formatCurrency(totalInterest) << "\n";
+    cout << "Interest Exemption:      " << formatCurrency(10000) << "\n";
+    cout << "Taxable Interest:        " << formatCurrency(max(0.0, totalInterest - 10000)) << "\n";
+    cout << "Tax Payable (10%):       " << formatCurrency(taxPayable) << "\n";
+    cout << "Accounts with Interest:  " << accountsWithInterest << "\n";
 }

@@ -1,7 +1,7 @@
 #include "../include/banking.h"
 
 const string DATA_FILE = "data/accounts.dat";
-const string ADMIN_PIN = "1234";
+const string ADMIN_CRED_FILE = "data/admin.dat";
 const double SAVINGS_RATE = 0.035;
 const double PREMIUM_RATE = 0.045;
 const double MIN_BALANCE = 50.0;

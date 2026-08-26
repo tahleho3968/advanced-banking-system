@@ -25,6 +25,7 @@ using namespace std;
 // Constants
 extern const string DATA_FILE;
 extern const string ADMIN_PIN;
+extern const string ADMIN_CRED_FILE;
 extern const double SAVINGS_RATE;
 extern const double PREMIUM_RATE;
 extern const double MIN_BALANCE;
@@ -127,6 +128,8 @@ void trieDestroy(TrieNode* node);
 // Authentication
 bool authenticateAccount(Account* acc);
 bool authenticateAdmin();
+void changeAdminPassword();
+void loadAdminCredentials();
 
 // Account management
 void addTransaction(Account* acc, TxType type, const string& desc, double amount);
